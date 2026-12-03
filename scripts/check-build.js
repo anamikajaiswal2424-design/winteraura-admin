@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 
 const storefrontFiles = [
   'index.html',
+  'admin.html',
   'about.html',
   'contact.html',
   'privacy.html',

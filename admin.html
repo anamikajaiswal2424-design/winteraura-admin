@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>WinterAura — Admin Panel</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f4f5;color:#111}
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+  h1{font-size:20px;margin:0} h2{font-size:16px;margin:0 0 4px}
+  .card{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:16px;margin:14px 0}
+  label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+  .help{font-size:12.5px;color:#555;margin:4px 0 0;line-height:1.45}
+  input[type=text],input[type=password],input[type=url]{width:100%;padding:11px 12px;border:1px solid #d4d4d8;border-radius:10px;font-size:15px;background:#fff}
+  .row{display:flex;gap:8px} .row input{flex:1}
+  button{border:0;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;background:#111;color:#fff}
+  button.secondary{background:#fff;color:#111;border:1px solid #d4d4d8}
+  button.small{padding:8px 12px;font-size:13px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle}
+  .b-panel{background:#dcfce7;color:#166534}.b-env{background:#fef9c3;color:#854d0e}.b-none{background:#fee2e2;color:#991b1b}
+  .switch{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .switch input{width:22px;height:22px;accent-color:#111}
+  .msg{padding:11px 13px;border-radius:10px;font-size:14px;margin:12px 0;display:none}
+  .msg.ok{background:#dcfce7;color:#14532d;display:block}.msg.err{background:#fee2e2;color:#7f1d1d;display:block}
+  .note{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a5f;border-radius:10px;padding:12px;font-size:13.5px;line-height:1.55}
+  .hidden{display:none!important} .center{text-align:center;padding:40px 0}
+  a{color:#111}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>❄️ WinterAura Admin</h1>
+    <button id="logoutBtn" class="secondary small hidden">Logout</button>
+  </header>
+
+  <div id="msg" class="msg"></div>
+
+  <!-- Login / Setup -->
+  <div id="authCard" class="card hidden">
+    <h2 id="authTitle">Admin Login</h2>
+    <p class="help" id="authHelp">Apna admin password daalein.</p>
+    <div id="mongoWarn" class="note hidden" style="margin-top:12px">
+      ⚠️ <b>Ek baar wala kaam bacha hai:</b> Vercel me <b>Settings → Environment Variables</b> me sirf
+      <b>MONGODB_URI</b> add karein aur ek baar Redeploy karein. Admin panel ki saari settings usi
+      database me save hoti hain — iske bina panel kuch save nahi kar sakta (Vercel par file save nahi hoti).
+      Uske baad baaki <b>koi bhi env variable kabhi nahi</b> daalna padega.
+    </div>
+    <label>Password</label>
+    <input type="password" id="password" autocomplete="current-password" placeholder="••••••••">
+    <div id="confirmWrap" class="hidden">
+      <label>Password dobara likhein</label>
+      <input type="password" id="password2" autocomplete="new-password" placeholder="••••••••">
+    </div>
+    <div style="margin-top:16px"><button id="authBtn" style="width:100%">Login</button></div>
+  </div>
+
+  <!-- Panel -->
+  <div id="panel" class="hidden">
+    <div class="note">✅ Ab aapko Vercel me env variables nahi daalne. Jo bhi setting yahan <b>Save</b> karenge, wo MongoDB me save hokar <b>turant website par live</b> ho jayegi — bina redeploy ke. Agar koi value purani tarah Vercel env me bhi hai, to panel wali value hi chalegi.</div>
+    <div id="groups"></div>
+    <button id="saveAll" style="width:100%;margin:6px 0 4px">💾 Sab Settings Save Karein</button>
+
+    <div class="card">
+      <h2>🔑 Admin Password Badlein</h2>
+      <label>Current Password</label>
+      <input type="password" id="curPw" autocomplete="current-password">
+      <label>Naya Password (kam se kam 8 character)</label>
+      <input type="password" id="newPw" autocomplete="new-password">
+      <div style="margin-top:14px"><button id="changePw" class="secondary">Password Badlein</button></div>
+    </div>
+    <p class="center help"><a href="/" target="_blank">Website kholein ↗</a></p>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let mode = 'login';
+function showMsg(text, ok){ const m=$('msg'); m.textContent=text; m.className='msg '+(ok?'ok':'err'); window.scrollTo({top:0,behavior:'smooth'}); }
+async function api(path, opts={}){ const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts}); let j={}; try{j=await r.json()}catch{} return {r,j}; }
+
+async function init(){
+  const {j} = await api('/api/admin/login');
+  if (j.authenticated) return loadPanel();
+  $('authCard').classList.remove('hidden');
+  if (!j.mongoConfigured) $('mongoWarn').classList.remove('hidden');
+  if (!j.passwordSet){
+    mode='setup';
+    $('authTitle').textContent='Pehli baar: Admin Password Banayein';
+    $('authHelp').textContent='Ye password sirf aapko pata hona chahiye. Isi se panel khulega — koi env variable nahi chahiye.';
+    $('authBtn').textContent='Password Banayein aur Login Karein';
+    $('confirmWrap').classList.remove('hidden');
+  }
+}
+$('authBtn').onclick = async () => {
+  const pw=$('password').value;
+  if (mode==='setup' && pw!==$('password2').value) return showMsg('Dono password same nahi hain', false);
+  const body = mode==='setup' ? {action:'setup', password:pw} : {password:pw};
+  const {r,j} = await api('/api/admin/login',{method:'POST', body:JSON.stringify(body)});
+  if (!r.ok || !j.success) return showMsg(j.error||'Login fail', false);
+  $('authCard').classList.add('hidden'); loadPanel();
+};
+
+async function loadPanel(){
+  const {r,j} = await api('/api/admin/config');
+  if (!r.ok) return init();
+  $('panel').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden');
+  const groups={};
+  for (const s of j.settings){ (groups[s.group] ||= []).push(s); }
+  $('groups').innerHTML='';
+  for (const [name, items] of Object.entries(groups)){
+    const card=document.createElement('div'); card.className='card';
+    card.innerHTML='<h2>'+name+'</h2>';
+    for (const s of items){
+      const badge = s.source==='panel' ? '<span class="badge b-panel">Panel se set</span>' : s.source==='env' ? '<span class="badge b-env">Vercel env se aa raha hai</span>' : '<span class="badge b-none">Not set</span>';
+      const div=document.createElement('div');
+      if (s.type==='boolean'){
+        div.innerHTML = '<label>'+s.label+badge+'</label><div class="switch"><input type="checkbox" data-key="'+s.key+'" '+(s.value==='true'?'checked':'')+'><span>'+(s.value==='true'?'ON hai':'OFF hai')+'</span></div><p class="help">'+s.help+'</p>';
+        div.querySelector('input').onchange=e=>{ e.target.nextElementSibling.textContent=e.target.checked?'ON hai':'OFF hai'; };
+      } else {
+        div.innerHTML = '<label>'+s.label+badge+'</label>' +
+          '<div class="row"><input type="'+(s.secret?'password':'text')+'" data-key="'+s.key+'" value="'+String(s.value||'').replace(/"/g,'&quot;')+'" placeholder="'+(s.placeholder||'')+'" autocomplete="off">' +
+          (s.secret?'<button type="button" class="secondary small showBtn">Dikhayein</button>':'') +
+          (s.canGenerate?'<button type="button" class="secondary small genBtn">Generate</button>':'') +
+          '</div><p class="help">'+s.help+'<br><i>Khali karke Save karne se ye setting hat jayegi.</i></p>';
+        const sb=div.querySelector('.showBtn'); if(sb) sb.onclick=()=>{ const i=div.querySelector('input'); i.type=i.type==='password'?'text':'password'; };
+        const gb=div.querySelector('.genBtn'); if(gb) gb.onclick=async()=>{ const {j}=await api('/api/admin/config',{method:'POST',body:JSON.stringify({action:'generate_cron_secret'})}); if(j.success){ div.querySelector('input').value=j.cronSecret; showMsg('Naya Cron Secret ban gaya aur save bhi ho gaya', true);} else showMsg(j.error||'Fail', false); };
+      }
+      card.appendChild(div);
+    }
+    $('groups').appendChild(card);
+  }
+}
+function collect(){
+  const out={};
+  document.querySelectorAll('[data-key]').forEach(el=>{ out[el.dataset.key]= el.type==='checkbox' ? String(el.checked) : el.value; });
+  return out;
+}
+$('saveAll').onclick = async () => {
+  const {r,j}=await api('/api/admin/config',{method:'POST', body:JSON.stringify({settings:collect()})});
+  if(!r.ok||!j.success) return showMsg(j.error||'Save fail ho gaya', false);
+  showMsg(j.message||'Save ho gaya', true); loadPanel();
+};
+$('changePw').onclick = async () => {
+  const {r,j}=await api('/api/admin/config',{method:'POST', body:JSON.stringify({action:'change_password', currentPassword:$('curPw').value, newPassword:$('newPw').value})});
+  if(!r.ok||!j.success) return showMsg(j.error||'Password nahi badla', false);
+  showMsg('Password badal gaya. Ab logout karke naye password se login karein.', true);
+};
+$('logoutBtn').onclick = async () => { await api('/api/admin/logout',{method:'POST', body:'{}'}); location.reload(); };
+$('password').addEventListener('keydown', e=>{ if(e.key==='Enter') $('authBtn').click(); });
+init();
+</script>
+</body>
+</html>

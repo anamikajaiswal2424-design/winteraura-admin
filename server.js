@@ -22,6 +22,10 @@ const API_HANDLERS = {
   '/api/admin/login': () => import('./api/admin/login.js'),
   '/api/admin/logout': () => import('./api/admin/logout.js'),
   '/api/admin/config': () => import('./api/admin/config.js'),
+  '/api/admin/dashboard': () => import('./api/admin/dashboard.js'),
+  '/api/admin/orders': () => import('./api/admin/orders.js'),
+  '/api/admin/purchases': () => import('./api/admin/purchases.js'),
+  '/api/admin/transactions': () => import('./api/admin/transactions.js'),
 };
 const STATIC = {
   '/': 'index.html',
@@ -105,6 +109,10 @@ async function api(req,res,url){
   if (url.pathname==='/api/admin/login' && !['GET','POST'].includes(req.method))
     return finish(res,405,'application/json; charset=utf-8',JSON.stringify({error:'Method not allowed'}));
   if (['/api/admin/logout','/api/admin/config'].includes(url.pathname) && !['GET','POST'].includes(req.method))
+    return finish(res,405,'application/json; charset=utf-8',JSON.stringify({error:'Method not allowed'}));
+  if (['/api/admin/dashboard','/api/admin/orders','/api/admin/transactions'].includes(url.pathname) && req.method!=='GET')
+    return finish(res,405,'application/json; charset=utf-8',JSON.stringify({error:'Method not allowed'}));
+  if (url.pathname==='/api/admin/purchases' && !['GET','POST'].includes(req.method))
     return finish(res,405,'application/json; charset=utf-8',JSON.stringify({error:'Method not allowed'}));
   if (url.pathname==='/api/report-purchases' && req.method!=='GET')
     return finish(res,405,'application/json; charset=utf-8',JSON.stringify({error:'Method not allowed'}));

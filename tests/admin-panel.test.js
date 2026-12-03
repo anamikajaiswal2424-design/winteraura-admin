@@ -48,3 +48,25 @@ test('Node host serves /admin and protects admin APIs', async () => {
     assert.equal(body.mongoConfigured, false);
   } finally { await new Promise(r => server.close(r)); }
 });
+
+test('new management APIs return 401 without login', async () => {
+  const server = createServer();
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    for (const route of ['/api/admin/dashboard', '/api/admin/orders', '/api/admin/purchases', '/api/admin/transactions']) {
+      const res = await fetch(base + route);
+      assert.equal(res.status, 401, route);
+      const body = await res.json();
+      assert.equal(body.success, false, route);
+    }
+    const retry = await fetch(base + '/api/admin/purchases', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'retry_all' }),
+    });
+    assert.equal(retry.status, 401);
+    const page = await fetch(base + '/admin');
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    for (const tab of ['Dashboard', 'Orders', 'Meta Purchases', 'Transactions', 'Settings']) assert.match(html, new RegExp(tab));
+  } finally { await new Promise(r => server.close(r)); }
+});

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,19 +7,21 @@
 <title>WinterAura — Admin Panel</title>
 <style>
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f4f5;color:#111}
-  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  .wrap{max-width:900px;margin:0 auto;padding:16px}
   header{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
   h1{font-size:20px;margin:0} h2{font-size:16px;margin:0 0 4px}
   .card{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:16px;margin:14px 0}
   label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
   .help{font-size:12.5px;color:#555;margin:4px 0 0;line-height:1.45}
-  input[type=text],input[type=password],input[type=url]{width:100%;padding:11px 12px;border:1px solid #d4d4d8;border-radius:10px;font-size:15px;background:#fff}
+  input[type=text],input[type=password],input[type=url],input[type=search],select{width:100%;padding:11px 12px;border:1px solid #d4d4d8;border-radius:10px;font-size:15px;background:#fff}
   .row{display:flex;gap:8px} .row input{flex:1}
   button{border:0;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;background:#111;color:#fff}
   button.secondary{background:#fff;color:#111;border:1px solid #d4d4d8}
   button.small{padding:8px 12px;font-size:13px}
+  button:disabled{opacity:.45;cursor:default}
   .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle}
   .b-panel{background:#dcfce7;color:#166534}.b-env{background:#fef9c3;color:#854d0e}.b-none{background:#fee2e2;color:#991b1b}
+  .b-paid,.b-sent,.b-success{background:#dcfce7;color:#166534}.b-pending,.b-processing{background:#fef9c3;color:#854d0e}.b-failed{background:#fee2e2;color:#991b1b}
   .switch{display:flex;align-items:center;gap:10px;margin-top:8px}
   .switch input{width:22px;height:22px;accent-color:#111}
   .msg{padding:11px 13px;border-radius:10px;font-size:14px;margin:12px 0;display:none}
@@ -27,6 +29,24 @@
   .note{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a5f;border-radius:10px;padding:12px;font-size:13.5px;line-height:1.55}
   .hidden{display:none!important} .center{text-align:center;padding:40px 0}
   a{color:#111}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+  .tabs button{background:#fff;color:#111;border:1px solid #d4d4d8;border-radius:999px;padding:9px 14px;font-size:14px}
+  .tabs button.on{background:#111;color:#fff;border-color:#111}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+  .stat{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:14px}
+  .stat .num{font-size:24px;font-weight:800;margin-top:2px}
+  .stat .lbl{font-size:12.5px;color:#555;font-weight:600}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .toolbar>*{flex:1;min-width:130px}
+  .toolbar button{flex:0 0 auto}
+  .item{border:1px solid #e4e4e7;border-radius:12px;padding:12px;margin:10px 0;background:#fff;cursor:pointer}
+  .item .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+  .item .meta{font-size:13px;color:#444;margin-top:4px;line-height:1.5}
+  .detail{background:#fafafa;border:1px dashed #d4d4d8;border-radius:10px;padding:10px;margin-top:10px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .chip{background:#fff;border:1px solid #e4e4e7;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+  .err-text{color:#991b1b;font-size:12.5px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -38,20 +58,17 @@
 
   <div id="msg" class="msg"></div>
 
-  <!-- Login / Setup -->
+  <!-- Login / Setup (unchanged behaviour) -->
   <div id="authCard" class="card hidden">
     <h2 id="authTitle">Admin Login</h2>
-    <p class="help" id="authHelp">Apna admin password daalein.</p>
+    <p class="help" id="authHelp">Enter your admin password.</p>
     <div id="mongoWarn" class="note hidden" style="margin-top:12px">
-      ⚠️ <b>Ek baar wala kaam bacha hai:</b> Vercel me <b>Settings → Environment Variables</b> me sirf
-      <b>MONGODB_URI</b> add karein aur ek baar Redeploy karein. Admin panel ki saari settings usi
-      database me save hoti hain — iske bina panel kuch save nahi kar sakta (Vercel par file save nahi hoti).
-      Uske baad baaki <b>koi bhi env variable kabhi nahi</b> daalna padega.
+      ⚠️ <b>One-time step left:</b> add only <b>MONGODB_URI</b> in Vercel (Settings → Environment Variables) and Redeploy once. All admin panel settings are saved in that database — without it the panel cannot save anything. After that, no env variable is ever needed again.
     </div>
     <label>Password</label>
     <input type="password" id="password" autocomplete="current-password" placeholder="••••••••">
     <div id="confirmWrap" class="hidden">
-      <label>Password dobara likhein</label>
+      <label>Repeat the password</label>
       <input type="password" id="password2" autocomplete="new-password" placeholder="••••••••">
     </div>
     <div style="margin-top:16px"><button id="authBtn" style="width:100%">Login</button></div>
@@ -59,74 +76,289 @@
 
   <!-- Panel -->
   <div id="panel" class="hidden">
-    <div class="note">✅ Ab aapko Vercel me env variables nahi daalne. Jo bhi setting yahan <b>Save</b> karenge, wo MongoDB me save hokar <b>turant website par live</b> ho jayegi — bina redeploy ke. Agar koi value purani tarah Vercel env me bhi hai, to panel wali value hi chalegi.</div>
-    <div id="groups"></div>
-    <button id="saveAll" style="width:100%;margin:6px 0 4px">💾 Sab Settings Save Karein</button>
-
-    <div class="card">
-      <h2>🔑 Admin Password Badlein</h2>
-      <label>Current Password</label>
-      <input type="password" id="curPw" autocomplete="current-password">
-      <label>Naya Password (kam se kam 8 character)</label>
-      <input type="password" id="newPw" autocomplete="new-password">
-      <div style="margin-top:14px"><button id="changePw" class="secondary">Password Badlein</button></div>
+    <div class="tabs" id="tabs">
+      <button data-tab="dashboard" class="on">📊 Dashboard</button>
+      <button data-tab="orders">🧾 Orders</button>
+      <button data-tab="purchases">📘 Meta Purchases</button>
+      <button data-tab="transactions">💳 Transactions</button>
+      <button data-tab="settings">⚙️ Settings</button>
     </div>
-    <p class="center help"><a href="/" target="_blank">Website kholein ↗</a></p>
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard">
+      <div class="stats" id="dashStats"></div>
+      <div class="card">
+        <h2>System Status</h2>
+        <p class="meta" id="dashStatus" style="font-size:14px;line-height:1.7">Loading…</p>
+        <div style="margin-top:10px"><button id="dashRefresh" class="secondary small">↻ Refresh</button></div>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section id="tab-orders" class="hidden">
+      <div class="toolbar">
+        <input type="search" id="ordQ" placeholder="Search by order note (5-digit) or phone number">
+        <select id="ordStatus">
+          <option value="">All statuses</option>
+          <option value="paid">Paid</option>
+          <option value="pending">Pending</option>
+        </select>
+        <button id="ordSearch">Search</button>
+      </div>
+      <div id="ordList"></div>
+      <div class="pager"><button class="secondary small" id="ordPrev">← Prev</button><span id="ordPageInfo"></span><button class="secondary small" id="ordNext">Next →</button></div>
+    </section>
+
+    <!-- META PURCHASES -->
+    <section id="tab-purchases" class="hidden">
+      <div class="toolbar">
+        <select id="purState">
+          <option value="">All states</option>
+          <option value="sent">Sent</option>
+          <option value="pending">Pending</option>
+          <option value="processing">Processing</option>
+          <option value="failed">Failed</option>
+        </select>
+        <button id="purRetryAll">🔁 Retry All Now</button>
+      </div>
+      <div id="purList"></div>
+      <div class="pager"><button class="secondary small" id="purPrev">← Prev</button><span id="purPageInfo"></span><button class="secondary small" id="purNext">Next →</button></div>
+    </section>
+
+    <!-- TRANSACTIONS -->
+    <section id="tab-transactions" class="hidden">
+      <div class="toolbar">
+        <select id="txRange">
+          <option value="today">Today only</option>
+          <option value="all">All time</option>
+        </select>
+        <select id="txStatus">
+          <option value="">All statuses</option>
+          <option value="SUCCESS">Success</option>
+          <option value="PENDING">Pending</option>
+          <option value="FAILED">Failed</option>
+        </select>
+        <button id="txLoad">Show</button>
+      </div>
+      <div class="chips" id="txChips"></div>
+      <div id="txList"></div>
+      <div class="pager"><button class="secondary small" id="txPrev">← Prev</button><span id="txPageInfo"></span><button class="secondary small" id="txNext">Next →</button></div>
+    </section>
+
+    <!-- SETTINGS (existing behaviour) -->
+    <section id="tab-settings" class="hidden">
+      <div class="note">✅ No need to add env variables in Vercel any more. Whatever you <b>Save</b> here is stored in MongoDB and goes <b>live instantly</b> — no redeploy. If a value also exists in Vercel env, the panel value wins.</div>
+      <div id="groups"></div>
+      <button id="saveAll" style="width:100%;margin:6px 0 4px">💾 Save All Settings</button>
+      <div class="card">
+        <h2>🔑 Change Admin Password</h2>
+        <label>Current Password</label>
+        <input type="password" id="curPw" autocomplete="current-password">
+        <label>New Password (minimum 8 characters)</label>
+        <input type="password" id="newPw" autocomplete="new-password">
+        <div style="margin-top:14px"><button id="changePw" class="secondary">Change Password</button></div>
+      </div>
+      <p class="center help"><a href="/" target="_blank">Open website ↗</a></p>
+    </section>
   </div>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
 let mode = 'login';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+const fmtTime = v => { if(!v) return '-'; const d = new Date(v); return isNaN(d) ? esc(v) : d.toLocaleString('en-IN', { timeZone:'Asia/Kolkata', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }); };
 function showMsg(text, ok){ const m=$('msg'); m.textContent=text; m.className='msg '+(ok?'ok':'err'); window.scrollTo({top:0,behavior:'smooth'}); }
 async function api(path, opts={}){ const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts}); let j={}; try{j=await r.json()}catch{} return {r,j}; }
 
+/* ---------- Login / setup (unchanged behaviour) ---------- */
 async function init(){
   const {j} = await api('/api/admin/login');
-  if (j.authenticated) return loadPanel();
+  if (j.authenticated) return showPanel();
   $('authCard').classList.remove('hidden');
   if (!j.mongoConfigured) $('mongoWarn').classList.remove('hidden');
   if (!j.passwordSet){
     mode='setup';
-    $('authTitle').textContent='Pehli baar: Admin Password Banayein';
-    $('authHelp').textContent='Ye password sirf aapko pata hona chahiye. Isi se panel khulega — koi env variable nahi chahiye.';
-    $('authBtn').textContent='Password Banayein aur Login Karein';
+    $('authTitle').textContent='First time: Create Admin Password';
+    $('authHelp').textContent='Only you should know this password. It opens this panel — no env variable is needed for it.';
+    $('authBtn').textContent='Create Password & Login';
     $('confirmWrap').classList.remove('hidden');
   }
 }
 $('authBtn').onclick = async () => {
   const pw=$('password').value;
-  if (mode==='setup' && pw!==$('password2').value) return showMsg('Dono password same nahi hain', false);
+  if (mode==='setup' && pw!==$('password2').value) return showMsg('Both passwords do not match', false);
   const body = mode==='setup' ? {action:'setup', password:pw} : {password:pw};
   const {r,j} = await api('/api/admin/login',{method:'POST', body:JSON.stringify(body)});
-  if (!r.ok || !j.success) return showMsg(j.error||'Login fail', false);
-  $('authCard').classList.add('hidden'); loadPanel();
+  if (!r.ok || !j.success) return showMsg(j.error||'Login failed', false);
+  $('authCard').classList.add('hidden'); showPanel();
+};
+$('password').addEventListener('keydown', e=>{ if(e.key==='Enter') $('authBtn').click(); });
+$('logoutBtn').onclick = async () => { await api('/api/admin/logout',{method:'POST', body:'{}'}); location.reload(); };
+
+function showPanel(){
+  $('panel').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden');
+  loadDashboard(); loadSettings();
+}
+
+/* ---------- Tabs ---------- */
+const loaded = {};
+document.querySelectorAll('#tabs button').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b === btn));
+  for (const name of ['dashboard','orders','purchases','transactions','settings'])
+    $('tab-' + name).classList.toggle('hidden', name !== btn.dataset.tab);
+  if (btn.dataset.tab === 'orders' && !loaded.orders) loadOrders();
+  if (btn.dataset.tab === 'purchases' && !loaded.purchases) loadPurchases();
+  if (btn.dataset.tab === 'transactions' && !loaded.transactions) loadTransactions();
+});
+
+/* ---------- Dashboard ---------- */
+async function loadDashboard(){
+  const {r,j} = await api('/api/admin/dashboard');
+  if (!r.ok) return showMsg(j.error || 'Dashboard could not be loaded', false);
+  const t = j.transactionsToday || {};
+  const cards = [
+    ["Today's Orders", j.ordersToday], ['Paid Today', j.paidToday], ['Pending Today', j.pendingToday],
+    ['Revenue Today', inr(j.revenueToday)], ['Meta Sent Today', j.metaSentToday],
+    ['Meta Pending (total)', j.metaPendingTotal], ['Meta Failed (total)', j.metaFailedTotal],
+    ['Transactions Today', t.total], ['Tx Success', t.SUCCESS || 0], ['Tx Pending', t.PENDING || 0], ['Tx Failed', t.FAILED || 0],
+  ];
+  $('dashStats').innerHTML = cards.map(([l,v]) => '<div class="stat"><div class="lbl">' + l + '</div><div class="num">' + v + '</div></div>').join('');
+  $('dashStatus').innerHTML =
+    'Payment: <b>' + (j.paymentEnabled ? '✅ ON' : '❌ OFF') + '</b> (change it in the Settings tab)<br>' +
+    'Meta Purchase tracking: <b>' + (j.metaConfigured ? '✅ Configured (Pixel + Token set)' : '⚠️ NOT configured — add Meta Pixel ID and CAPI Token in Settings, otherwise Purchases will not fire') + '</b>';
+}
+$('dashRefresh').onclick = loadDashboard;
+
+/* ---------- Orders ---------- */
+let ordPage = 1;
+async function loadOrders(){
+  loaded.orders = true;
+  const qs = new URLSearchParams({ page: ordPage, status: $('ordStatus').value, q: $('ordQ').value.trim() });
+  const {r,j} = await api('/api/admin/orders?' + qs);
+  if (!r.ok) return showMsg(j.error || 'Orders could not be loaded', false);
+  $('ordPageInfo').textContent = 'Page ' + j.page + ' of ' + j.pages + ' (' + j.total + ' orders)';
+  $('ordPrev').disabled = j.page <= 1; $('ordNext').disabled = j.page >= j.pages;
+  $('ordList').innerHTML = j.orders.length ? '' : '<div class="card">No orders found.</div>';
+  for (const o of j.orders){
+    const div = document.createElement('div'); div.className = 'item';
+    const name = o.address?.name || 'Customer';
+    div.innerHTML = '<div class="top"><b>Note: ' + esc(o.txnid) + '</b><span>' + inr(o.amount) +
+      '<span class="badge b-' + esc(o.status) + '">' + esc(String(o.status || '').toUpperCase()) + '</span></span></div>' +
+      '<div class="meta">' + esc(name) + ' • ' + esc(o.address?.phone || '') + ' • ' + fmtTime(o.createdAt) + (o.status === 'paid' ? ' • Paid: ' + fmtTime(o.paidAt) : '') + '</div>' +
+      '<div class="detail hidden"></div>';
+    div.onclick = () => {
+      const d = div.querySelector('.detail');
+      if (!d.classList.contains('hidden')) return d.classList.add('hidden');
+      const a = o.address || {};
+      const lines = (o.lines || []).map(l => '• ' + esc(l.title || l.name || 'Item') + ' × ' + (l.quantity || 1) + ' — ' + inr(l.price)).join('\n');
+      d.textContent =
+        'Name: ' + (a.name || '-') + '\nPhone: ' + (a.phone || '-') + '\nAddress: ' + [a.address, a.city, a.state, a.pincode].filter(Boolean).join(', ') +
+        '\n\nItems:\n' + (lines || '-') +
+        '\n\nSubtotal: ' + inr(o.subtotal) + '\nOffer savings: ' + inr(o.offerSavings) + '\nTotal amount: ' + inr(o.amount) +
+        '\n\nOrder time: ' + fmtTime(o.createdAt) + '\nPaid time: ' + fmtTime(o.paidAt) + '\nUTR: ' + (o.utr || '-');
+      d.classList.remove('hidden');
+    };
+    $('ordList').appendChild(div);
+  }
+}
+$('ordSearch').onclick = () => { ordPage = 1; loadOrders(); };
+$('ordQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('ordSearch').click(); });
+$('ordPrev').onclick = () => { if (ordPage > 1) { ordPage--; loadOrders(); } };
+$('ordNext').onclick = () => { ordPage++; loadOrders(); };
+
+/* ---------- Meta Purchases ---------- */
+let purPage = 1;
+async function loadPurchases(){
+  loaded.purchases = true;
+  const qs = new URLSearchParams({ page: purPage, state: $('purState').value });
+  const {r,j} = await api('/api/admin/purchases?' + qs);
+  if (!r.ok) return showMsg(j.error || 'Meta Purchases could not be loaded', false);
+  $('purPageInfo').textContent = 'Page ' + j.page + ' of ' + j.pages + ' (' + j.total + ' purchases)';
+  $('purPrev').disabled = j.page <= 1; $('purNext').disabled = j.page >= j.pages;
+  $('purList').innerHTML = j.purchases.length ? '' : '<div class="card">No purchases found.</div>';
+  for (const p of j.purchases){
+    const div = document.createElement('div'); div.className = 'item'; div.style.cursor = 'default';
+    div.innerHTML = '<div class="top"><b>Order: ' + esc(p._id) + '</b><span>' + inr(p.amount) +
+      '<span class="badge b-' + esc(p.state) + '">' + esc(String(p.state || '').toUpperCase()) + '</span></span></div>' +
+      '<div class="meta">Created: ' + fmtTime(p.createdAt) + (p.state === 'sent' ? ' • Sent: ' + fmtTime(p.sentAt) : '') + ' • Attempts: ' + (p.attemptCount || 0) + '</div>' +
+      (p.lastError ? '<div class="err-text">Last error: ' + esc(p.lastError) + '</div>' : '') +
+      (p.state !== 'sent' ? '<div style="margin-top:8px"><button class="secondary small retryBtn">🔁 Retry this one</button></div>' : '');
+    const rb = div.querySelector('.retryBtn');
+    if (rb) rb.onclick = async () => {
+      rb.disabled = true; rb.textContent = 'Retrying…';
+      const {r,j} = await api('/api/admin/purchases', { method: 'POST', body: JSON.stringify({ action: 'retry_one', id: p._id }) });
+      showMsg(r.ok && j.success ? 'Retry done — Sent: ' + (j.summary?.sent || 0) + ', Failed: ' + (j.summary?.failed || 0) : (j.error || 'Retry failed'), r.ok && j.success);
+      loadPurchases();
+    };
+    $('purList').appendChild(div);
+  }
+}
+$('purState').onchange = () => { purPage = 1; loadPurchases(); };
+$('purPrev').onclick = () => { if (purPage > 1) { purPage--; loadPurchases(); } };
+$('purNext').onclick = () => { purPage++; loadPurchases(); };
+$('purRetryAll').onclick = async () => {
+  const b = $('purRetryAll'); b.disabled = true; b.textContent = 'Retrying…';
+  const {r,j} = await api('/api/admin/purchases', { method: 'POST', body: JSON.stringify({ action: 'retry_all' }) });
+  b.disabled = false; b.textContent = '🔁 Retry All Now';
+  showMsg(r.ok && j.success ? 'Done — Sent: ' + (j.summary?.sent || 0) + ', Deduped: ' + (j.summary?.deduplicated || 0) + ', Pending: ' + (j.summary?.pending || 0) + ', Failed: ' + (j.summary?.failed || 0) : (j.error || 'Retry failed'), r.ok && j.success);
+  loadPurchases();
 };
 
-async function loadPanel(){
+/* ---------- Transactions ---------- */
+let txPage = 1;
+async function loadTransactions(){
+  loaded.transactions = true;
+  const qs = new URLSearchParams({ page: txPage, range: $('txRange').value, status: $('txStatus').value });
+  const {r,j} = await api('/api/admin/transactions?' + qs);
+  if (!r.ok) return showMsg(j.error || 'Transactions could not be loaded', false);
+  const s = j.summary || {};
+  $('txChips').innerHTML = '<span class="chip">Total: ' + (s.total || 0) + '</span>' +
+    '<span class="chip">✅ Success: ' + (s.SUCCESS || 0) + '</span>' +
+    '<span class="chip">⏳ Pending: ' + (s.PENDING || 0) + '</span>' +
+    '<span class="chip">❌ Failed: ' + (s.FAILED || 0) + '</span>';
+  $('txPageInfo').textContent = 'Page ' + j.page + ' of ' + j.pages + ' (' + j.total + ' shown)';
+  $('txPrev').disabled = j.page <= 1; $('txNext').disabled = j.page >= j.pages;
+  $('txList').innerHTML = j.transactions.length ? '' : '<div class="card">No transactions found.</div>';
+  for (const t of j.transactions){
+    const div = document.createElement('div'); div.className = 'item'; div.style.cursor = 'default';
+    const st = String(t.status || '').toLowerCase();
+    div.innerHTML = '<div class="top"><b>' + esc(t.customerName || 'Customer') + '</b><span>' + inr(t.amount) +
+      '<span class="badge b-' + st + '">' + esc(String(t.status || '').toUpperCase()) + '</span></span></div>' +
+      '<div class="meta">' + fmtTime(t.orderCreatedTime || t.createdAt) + (t.comment ? ' • Note: ' + esc(t.comment) : '') +
+      (t.verifiedOrderId ? ' • ✔ Claimed by website order' : '') + '</div>';
+    $('txList').appendChild(div);
+  }
+}
+$('txLoad').onclick = () => { txPage = 1; loadTransactions(); };
+$('txPrev').onclick = () => { if (txPage > 1) { txPage--; loadTransactions(); } };
+$('txNext').onclick = () => { txPage++; loadTransactions(); };
+
+/* ---------- Settings (existing behaviour, ported) ---------- */
+async function loadSettings(){
   const {r,j} = await api('/api/admin/config');
-  if (!r.ok) return init();
-  $('panel').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden');
-  const groups={};
+  if (!r.ok) return;
+  const groups = {};
   for (const s of j.settings){ (groups[s.group] ||= []).push(s); }
-  $('groups').innerHTML='';
+  $('groups').innerHTML = '';
   for (const [name, items] of Object.entries(groups)){
-    const card=document.createElement('div'); card.className='card';
-    card.innerHTML='<h2>'+name+'</h2>';
+    const card = document.createElement('div'); card.className = 'card';
+    card.innerHTML = '<h2>' + esc(name) + '</h2>';
     for (const s of items){
-      const badge = s.source==='panel' ? '<span class="badge b-panel">Panel se set</span>' : s.source==='env' ? '<span class="badge b-env">Vercel env se aa raha hai</span>' : '<span class="badge b-none">Not set</span>';
-      const div=document.createElement('div');
-      if (s.type==='boolean'){
-        div.innerHTML = '<label>'+s.label+badge+'</label><div class="switch"><input type="checkbox" data-key="'+s.key+'" '+(s.value==='true'?'checked':'')+'><span>'+(s.value==='true'?'ON hai':'OFF hai')+'</span></div><p class="help">'+s.help+'</p>';
-        div.querySelector('input').onchange=e=>{ e.target.nextElementSibling.textContent=e.target.checked?'ON hai':'OFF hai'; };
+      const badge = s.source === 'panel' ? '<span class="badge b-panel">Set in panel</span>' : s.source === 'env' ? '<span class="badge b-env">Coming from Vercel env</span>' : '<span class="badge b-none">Not set</span>';
+      const div = document.createElement('div');
+      if (s.type === 'boolean'){
+        div.innerHTML = '<label>' + esc(s.label) + badge + '</label><div class="switch"><input type="checkbox" data-key="' + s.key + '" ' + (s.value === 'true' ? 'checked' : '') + '><span>' + (s.value === 'true' ? 'ON' : 'OFF') + '</span></div><p class="help">' + esc(s.help) + '</p>';
+        div.querySelector('input').onchange = e => { e.target.nextElementSibling.textContent = e.target.checked ? 'ON' : 'OFF'; };
       } else {
-        div.innerHTML = '<label>'+s.label+badge+'</label>' +
-          '<div class="row"><input type="'+(s.secret?'password':'text')+'" data-key="'+s.key+'" value="'+String(s.value||'').replace(/"/g,'&quot;')+'" placeholder="'+(s.placeholder||'')+'" autocomplete="off">' +
-          (s.secret?'<button type="button" class="secondary small showBtn">Dikhayein</button>':'') +
-          (s.canGenerate?'<button type="button" class="secondary small genBtn">Generate</button>':'') +
-          '</div><p class="help">'+s.help+'<br><i>Khali karke Save karne se ye setting hat jayegi.</i></p>';
-        const sb=div.querySelector('.showBtn'); if(sb) sb.onclick=()=>{ const i=div.querySelector('input'); i.type=i.type==='password'?'text':'password'; };
-        const gb=div.querySelector('.genBtn'); if(gb) gb.onclick=async()=>{ const {j}=await api('/api/admin/config',{method:'POST',body:JSON.stringify({action:'generate_cron_secret'})}); if(j.success){ div.querySelector('input').value=j.cronSecret; showMsg('Naya Cron Secret ban gaya aur save bhi ho gaya', true);} else showMsg(j.error||'Fail', false); };
+        div.innerHTML = '<label>' + esc(s.label) + badge + '</label>' +
+          '<div class="row"><input type="' + (s.secret ? 'password' : 'text') + '" data-key="' + s.key + '" value="' + esc(s.value || '') + '" placeholder="' + esc(s.placeholder || '') + '" autocomplete="off">' +
+          (s.secret ? '<button type="button" class="secondary small showBtn">Show</button>' : '') +
+          (s.canGenerate ? '<button type="button" class="secondary small genBtn">Generate</button>' : '') +
+          '</div><p class="help">' + esc(s.help) + '<br><i>Save with the field empty to remove this setting.</i></p>';
+        const sb = div.querySelector('.showBtn'); if (sb) sb.onclick = () => { const i = div.querySelector('input'); i.type = i.type === 'password' ? 'text' : 'password'; };
+        const gb = div.querySelector('.genBtn'); if (gb) gb.onclick = async () => { const {j} = await api('/api/admin/config', { method: 'POST', body: JSON.stringify({ action: 'generate_cron_secret' }) }); if (j.success){ div.querySelector('input').value = j.cronSecret; showMsg('New Cron Secret generated and saved', true); } else showMsg(j.error || 'Failed', false); };
       }
       card.appendChild(div);
     }
@@ -134,22 +366,21 @@ async function loadPanel(){
   }
 }
 function collect(){
-  const out={};
-  document.querySelectorAll('[data-key]').forEach(el=>{ out[el.dataset.key]= el.type==='checkbox' ? String(el.checked) : el.value; });
+  const out = {};
+  document.querySelectorAll('[data-key]').forEach(el => { out[el.dataset.key] = el.type === 'checkbox' ? String(el.checked) : el.value; });
   return out;
 }
 $('saveAll').onclick = async () => {
-  const {r,j}=await api('/api/admin/config',{method:'POST', body:JSON.stringify({settings:collect()})});
-  if(!r.ok||!j.success) return showMsg(j.error||'Save fail ho gaya', false);
-  showMsg(j.message||'Save ho gaya', true); loadPanel();
+  const {r,j} = await api('/api/admin/config', { method: 'POST', body: JSON.stringify({ settings: collect() }) });
+  if (!r.ok || !j.success) return showMsg(j.error || 'Save failed', false);
+  showMsg(j.message || 'Saved', true); loadSettings();
 };
 $('changePw').onclick = async () => {
-  const {r,j}=await api('/api/admin/config',{method:'POST', body:JSON.stringify({action:'change_password', currentPassword:$('curPw').value, newPassword:$('newPw').value})});
-  if(!r.ok||!j.success) return showMsg(j.error||'Password nahi badla', false);
-  showMsg('Password badal gaya. Ab logout karke naye password se login karein.', true);
+  const {r,j} = await api('/api/admin/config', { method: 'POST', body: JSON.stringify({ action: 'change_password', currentPassword: $('curPw').value, newPassword: $('newPw').value }) });
+  if (!r.ok || !j.success) return showMsg(j.error || 'Password was not changed', false);
+  showMsg('Password changed. Please login again with the new password.', true);
 };
-$('logoutBtn').onclick = async () => { await api('/api/admin/logout',{method:'POST', body:'{}'}); location.reload(); };
-$('password').addEventListener('keydown', e=>{ if(e.key==='Enter') $('authBtn').click(); });
+
 init();
 </script>
 </body>
